@@ -1,0 +1,41 @@
+# Docker Compose 配置文件
+# 作用: 定义前端服务的运行配置, 包括端口、环境变量等
+
+services:
+  # 前端服务
+  frontend:
+    # 构建镜像
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # 构建参数: 后端API地址 (构建时注入到前端代码中)
+      args:
+        - VITE_API_BASE_URL=${VITE_API_BASE_URL:-http://144.202.30.238:8000}
+        - VITE_API_PREFIX=${VITE_API_PREFIX:-/api/v1}
+    container_name: frontend
+    
+    # 端口映射: 宿主机端口:容器端口
+    ports:
+      - "80:80"
+    
+    # 日志配置: 保存到宿主机文件
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # 挂载日志目录到宿主机
+    volumes:
+      - ./logs:/var/log/nginx
+    
+    # 自动重启策略
+    restart: unless-stopped
+    
+    # 健康检查
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
